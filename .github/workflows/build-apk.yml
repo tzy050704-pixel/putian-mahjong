@@ -1,0 +1,56 @@
+name: Build Putian Mahjong Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add Android platform & sync web assets
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Apply cute calico cat launcher icon
+        run: |
+          for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+            mkdir -p "android/app/src/main/res/$dir"
+            cp www/icon-512.png "android/app/src/main/res/$dir/ic_launcher.png"
+            cp www/icon-512.png "android/app/src/main/res/$dir/ic_launcher_round.png"
+            cp www/icon-512.png "android/app/src/main/res/$dir/ic_launcher_foreground.png"
+          done
+
+      - name: Build Debug APK (ready to install on Android)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Putian-Cute-Mahjong-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
