@@ -1,0 +1,8 @@
+{
+  "appId": "com.putian.cutemahjong",
+  "appName": "莆田萌萌麻将",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
