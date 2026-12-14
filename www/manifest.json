@@ -1,0 +1,18 @@
+{
+  "name": "莆田萌萌麻将",
+  "short_name": "莆田麻将",
+  "description": "福建莆田十六张可爱麻将手机版（112张、开金、碰/明暗杠、语音播报、好友联机）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2c654d",
+  "theme_color": "#326f56",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

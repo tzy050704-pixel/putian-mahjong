@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="莆田萌萌麻将" />
+  <meta name="theme-color" content="#326f56" />
+    <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <title>莆田萌萌麻将 · 手机版</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --felt-top: #55a382;
+      --felt-mid: #418a6c;
+      --felt-deep: #2c654d;
+      --wood-light: #ebd0ab;
+      --wood-dark: #a67846;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", system-ui, sans-serif;
+      background: linear-gradient(180deg, #326f56 0%, #265843 100%);
+      color: #fff;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: hidden;
+    }
+
+    .mobile-shell {
+      width: 100%;
+      max-width: 920px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(ellipse at 50% 42%, var(--felt-top) 0%, var(--felt-mid) 56%, var(--felt-deep) 100%);
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    /* Crisp Mahjong Tile */
+    .mj-tile {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 7px;
+      background: linear-gradient(180deg, #ffffff 0%, #fffaf0 82%, #f1e6d2 100%);
+      border: 1.5px solid #d9cbb3;
+      box-shadow:
+        0 3.5px 0 #c8b497,
+        0 5px 8px rgba(15, 42, 30, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, border-color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .mj-tile.gold-tile {
+      background: linear-gradient(180deg, #fffdf0 0%, #fef0b5 80%, #f5d67b 100%);
+      border-color: #eab308;
+      box-shadow:
+        0 3.5px 0 #d99b1e,
+        0 5px 10px rgba(234, 179, 8, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    /* Thumb-sized hand tiles: 2 crisp rows on portrait phones, 1 row on landscape/tablet */
+    .mj-tile.hand-tile {
+      width: clamp(38px, 10.2vw, 50px);
+      height: clamp(54px, 14.2vw, 70px);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    @media (min-width: 640px) {
+      .mj-tile.hand-tile {
+        width: clamp(36px, 5vw, 48px);
+        height: clamp(50px, 7vw, 68px);
+      }
+    }
+
+    .mj-tile.hand-tile.selected {
+      transform: translateY(-12px);
+      border-color: #ff6b7d;
+      box-shadow:
+        0 5px 0 #d9777f,
+        0 12px 18px rgba(255, 107, 125, 0.42),
+        0 0 0 2px rgba(255, 107, 125, 0.35);
+      z-index: 20;
+    }
+
+    .mj-tile.hand-tile.drawn-gap {
+      margin-left: 10px;
+      width: clamp(44px, 11.6vw, 58px);
+      height: clamp(62px, 16vw, 80px);
+      border-color: #f59e0b;
+      box-shadow:
+        0 4.5px 0 #d4b072,
+        0 8px 16px rgba(245, 158, 11, 0.38),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    @media (min-width: 640px) {
+      .mj-tile.hand-tile.drawn-gap {
+        margin-left: 14px;
+        width: clamp(42px, 5.8vw, 56px);
+        height: clamp(58px, 8vw, 78px);
+      }
+    }
+
+    .mj-tile.discard-tile {
+      width: clamp(27px, 7.2vw, 34px);
+      height: clamp(38px, 10vw, 46px);
+      border-radius: 5px;
+      box-shadow: 0 2px 0 #cbb89d, 0 2px 4px rgba(15, 40, 30, 0.24);
+    }
+
+    .mj-tile.meld-tile {
+      width: clamp(26px, 6.8vw, 33px);
+      height: clamp(36px, 9.4vw, 44px);
+      border-radius: 5px;
+      box-shadow: 0 2px 0 #cbb89d;
+    }
+
+    .mj-tile.mini-tile {
+      width: 22px;
+      height: 31px;
+      border-radius: 4px;
+      box-shadow: 0 1.5px 0 #cbb89d;
+    }
+
+    .mj-tile.tile-back {
+      background: linear-gradient(145deg, #74cca3 0%, #52ab82 70%, #3d8c68 100%);
+      border-color: #367d5c;
+      box-shadow: 0 2.5px 0 #2b684b;
+    }
+
+    .mj-tile.latest-discard {
+      border-color: #ff5e73;
+      box-shadow:
+        0 0 0 2px rgba(255, 94, 115, 0.65),
+        0 2.5px 0 #d47a84,
+        0 5px 12px rgba(255, 94, 115, 0.45);
+      animation: pulseRing 1.3s infinite ease-in-out;
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    .gold-badge {
+      position: absolute;
+      top: -5px;
+      left: -4px;
+      background: linear-gradient(135deg, #ffbe2e, #f59e0b);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 999px;
+      border: 1.5px solid #fff;
+      box-shadow: 0 2px 4px rgba(180, 100, 0, 0.35);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .new-badge {
+      position: absolute;
+      top: -6px;
+      right: -4px;
+      background: linear-gradient(135deg, #34d399, #10b981);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 999px;
+      border: 1.5px solid #fff;
+      box-shadow: 0 2px 4px rgba(16, 185, 129, 0.35);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .latest-arrow {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #ffeb3b;
+      font-size: 11px;
+      font-weight: 900;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .avatar-ring-active {
+      box-shadow: 0 0 0 2.5px #fde047, 0 0 12px rgba(253, 224, 71, 0.8);
+    }
+
+    .shout-bubble {
+      animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-backdrop {
+      background: rgba(24, 18, 14, 0.6);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-shell">
+
+    <!-- MOBILE TOP APP BAR -->
+    <header class="px-2.5 py-2 bg-emerald-950/45 border-b border-white/10 flex items-center justify-between gap-1.5 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <img src="data:image/jpeg;base64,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" alt="图标" class="w-8 h-8 rounded-xl object-cover border border-amber-200 shadow shrink-0" />
+        <div class="leading-tight truncate">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm font-black tracking-tight text-amber-50">莆田萌萌麻将</span>
+            <span id="modeBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-400/25 text-amber-200 border border-amber-300/35">手机版</span>
+          </div>
+          <div class="text-[10px] text-emerald-200/80">112张 · 开金 · 无吃 · 碰/明暗杠</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btnVoice" class="px-2 h-8 rounded-xl bg-white/15 active:scale-95 text-white font-bold text-xs border border-white/15" title="语音播报">🗣️</button>
+        <button id="btnSound" class="w-8 h-8 rounded-xl bg-white/15 active:scale-95 text-white font-bold text-xs border border-white/15" title="音效">🔊</button>
+        <button id="btnLobby" class="px-2.5 h-8 rounded-xl bg-rose-500 active:scale-95 text-white font-extrabold text-xs shadow border border-rose-300/50">🌐 联机</button>
+        <button id="btnSettings" class="w-8 h-8 rounded-xl bg-white/15 active:scale-95 text-white font-bold text-xs border border-white/15" title="设置">⚙️</button>
+        <button id="btnNewGame" class="w-8 h-8 rounded-xl bg-amber-400 active:scale-95 text-amber-950 font-black text-xs shadow" title="重开一局">🎲</button>
+      </div>
+    </header>
+
+    <!-- 3 OPPONENTS COMPACT STRIP (Left: 上家, Center: 对家, Right: 下家) -->
+    <section class="px-2 pt-2 grid grid-cols-3 gap-1.5 shrink-0">
+      <!-- Seat 3 (View 3: 上家) -->
+      <div class="bg-emerald-950/35 rounded-2xl p-1.5 border border-white/10 flex flex-col gap-1 relative">
+        <div class="flex items-center gap-1.5">
+          <div class="relative shrink-0">
+            <img id="avatar-3" src="data:image/jpeg;base64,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" alt="圆滚滚" class="w-9 h-9 rounded-full object-cover border-2 border-white" />
+            <span id="dealer-3" class="hidden absolute -top-1 -right-1 bg-amber-400 text-amber-950 text-[9px] font-black px-1 rounded-full border border-white">庄</span>
+          </div>
+          <div class="min-w-0 leading-tight">
+            <div class="flex items-center gap-1">
+              <span id="name-3" class="text-[11px] font-bold truncate">圆滚滚</span>
+              <span id="wind-3" class="text-[9px] px-1 rounded bg-white/20">北</span>
+            </div>
+            <div class="text-[10px] text-amber-300 font-bold">分 <span id="score-3">100</span> · <span id="handcnt-3" class="text-emerald-200 font-normal">16张</span></div>
+          </div>
+        </div>
+        <div id="melds-3" class="flex flex-wrap gap-0.5 min-h-[10px]"></div>
+        <div id="shout-3" class="hidden shout-bubble absolute -bottom-2 left-1/2 -translate-x-1/2 z-30 bg-amber-300 text-amber-950 font-black text-[11px] px-2.5 py-0.5 rounded-full shadow-lg border border-white whitespace-nowrap"></div>
+      </div>
+
+      <!-- Seat 2 (View 2: 对家) -->
+      <div class="bg-emerald-950/35 rounded-2xl p-1.5 border border-white/10 flex flex-col gap-1 relative">
+        <div class="flex items-center gap-1.5">
+          <div class="relative shrink-0">
+            <img id="avatar-2" src="data:image/jpeg;base64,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" alt="甜心兔" class="w-9 h-9 rounded-full object-cover border-2 border-white" />
+            <span id="dealer-2" class="hidden absolute -top-1 -right-1 bg-amber-400 text-amber-950 text-[9px] font-black px-1 rounded-full border border-white">庄</span>
+          </div>
+          <div class="min-w-0 leading-tight">
+            <div class="flex items-center gap-1">
+              <span id="name-2" class="text-[11px] font-bold truncate">甜心兔</span>
+              <span id="wind-2" class="text-[9px] px-1 rounded bg-white/20">西</span>
+            </div>
+            <div class="text-[10px] text-amber-300 font-bold">分 <span id="score-2">100</span> · <span id="handcnt-2" class="text-emerald-200 font-normal">16张</span></div>
+          </div>
+        </div>
+        <div id="melds-2" class="flex flex-wrap gap-0.5 min-h-[10px]"></div>
+        <div id="shout-2" class="hidden shout-bubble absolute -bottom-2 left-1/2 -translate-x-1/2 z-30 bg-amber-300 text-amber-950 font-black text-[11px] px-2.5 py-0.5 rounded-full shadow-lg border border-white whitespace-nowrap"></div>
+      </div>
+
+      <!-- Seat 1 (View 1: 下家) -->
+      <div class="bg-emerald-950/35 rounded-2xl p-1.5 border border-white/10 flex flex-col gap-1 relative">
+        <div class="flex items-center gap-1.5">
+          <div class="relative shrink-0">
+            <img id="avatar-1" src="data:image/jpeg;base64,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" alt="小柴犬" class="w-9 h-9 rounded-full object-cover border-2 border-white" />
+            <span id="dealer-1" class="hidden absolute -top-1 -right-1 bg-amber-400 text-amber-950 text-[9px] font-black px-1 rounded-full border border-white">庄</span>
+          </div>
+          <div class="min-w-0 leading-tight">
+            <div class="flex items-center gap-1">
+              <span id="name-1" class="text-[11px] font-bold truncate">小柴犬</span>
+              <span id="wind-1" class="text-[9px] px-1 rounded bg-white/20">南</span>
+            </div>
+            <div class="text-[10px] text-amber-300 font-bold">分 <span id="score-1">100</span> · <span id="handcnt-1" class="text-emerald-200 font-normal">16张</span></div>
+          </div>
+        </div>
+        <div id="melds-1" class="flex flex-wrap gap-0.5 min-h-[10px]"></div>
+        <div id="shout-1" class="hidden shout-bubble absolute -bottom-2 left-1/2 -translate-x-1/2 z-30 bg-amber-300 text-amber-950 font-black text-[11px] px-2.5 py-0.5 rounded-full shadow-lg border border-white whitespace-nowrap"></div>
+      </div>
+    </section>
+
+    <!-- CENTER STATUS + GOLD TILE + DISCARD RIVER -->
+    <section class="flex-1 px-2 py-2 flex flex-col gap-2 min-h-0">
+      <!-- Compact Gold & Turn Strip -->
+      <div class="bg-emerald-950/40 rounded-2xl px-3 py-1.5 border border-white/15 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 leading-tight">
+          <div>
+            <div id="roundInfo" class="text-xs font-extrabold text-white">第1局 · 连庄0</div>
+            <div class="text-[11px] text-amber-300 font-bold">余牌 <span id="wallCount">36</span> 张</div>
+          </div>
+          <div id="turnBanner" class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold text-amber-200 border border-amber-300/30">
+            轮到你出牌
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 bg-amber-400/20 px-2 py-1 rounded-xl border border-amber-300/40 shrink-0">
+          <span class="text-[10px] font-extrabold text-amber-200 leading-tight text-right">本局<br/>金牌</span>
+          <div id="goldShowcase" class="flex items-center"></div>
+        </div>
+      </div>
+
+      <!-- Scrollable Clear Discard Pool -->
+      <div class="flex-1 bg-emerald-950/25 rounded-2xl p-2 border border-white/10 flex flex-col min-h-[120px] overflow-hidden">
+        <div class="flex items-center justify-between text-[10px] text-emerald-100/80 mb-1 shrink-0">
+          <span>牌河弃牌区</span>
+          <span id="lastDiscardLabel" class="font-bold text-amber-200 truncate max-w-[65%]">尚无出牌</span>
+        </div>
+        <div id="discardPool" class="flex-1 flex flex-wrap gap-1.5 items-start content-start overflow-y-auto pt-2 pb-1"></div>
+      </div>
+    </section>
+
+    <!-- BOTTOM PLAYER DOCK (Thumb-Friendly Controls + 2-Row / 1-Row Hand) -->
+    <section class="px-2 pb-2.5 pt-1 bg-gradient-to-t from-emerald-950/65 to-transparent shrink-0 flex flex-col gap-1.5">
+
+      <!-- Floating Action Buttons (胡 / 抢金 / 三金倒 / 杠 / 碰 / 过) -->
+      <div id="actionBar" class="hidden flex items-center justify-center gap-2 flex-wrap py-0.5"></div>
+
+      <!-- Player Info + Melds + Gold Move / Quick Chat / Discard Buttons -->
+      <div class="bg-emerald-950/45 rounded-2xl px-2.5 py-1.5 border border-white/15 flex flex-wrap items-center justify-between gap-1.5 relative">
+        <div class="flex items-center gap-2">
+          <div class="relative shrink-0">
+            <img id="avatar-0" src="data:image/jpeg;base64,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" alt="三花喵" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow" />
+            <span id="dealer-0" class="hidden absolute -top-1 -right-1 bg-amber-400 text-amber-950 text-[9px] font-black px-1 rounded-full border border-white">庄</span>
+          </div>
+          <div class="leading-tight">
+            <div class="flex items-center gap-1">
+              <span id="name-0" class="text-xs font-extrabold text-white">三花喵（你）</span>
+              <span id="wind-0" class="text-[9px] px-1 rounded bg-amber-400/30 text-amber-100 font-bold">东</span>
+              <span id="shout-0" class="hidden shout-bubble bg-amber-300 text-amber-950 font-black text-[10px] px-2 py-0.5 rounded-full border border-white"></span>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] mt-0.5">
+              <span class="text-emerald-100">分 <strong id="score-0" class="text-amber-300">100</strong></span>
+              <span id="goldCount-0" class="bg-amber-400/25 px-1.5 rounded-full text-[10px] text-amber-100">金牌 0</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="melds-0" class="flex items-center gap-1 flex-wrap"></div>
+
+        <div class="flex items-center gap-1.5 ml-auto">
+          <!-- Gold Left/Right Move Controls -->
+          <div id="goldMoveControls" class="hidden flex items-center gap-1">
+            <button id="btnGoldLeft" class="px-2 py-1.5 rounded-xl bg-amber-300 active:scale-95 text-amber-950 font-extrabold text-xs shadow">⬅ 左移</button>
+            <button id="btnGoldRight" class="px-2 py-1.5 rounded-xl bg-amber-300 active:scale-95 text-amber-950 font-extrabold text-xs shadow">右移 ➡</button>
+          </div>
+
+          <!-- Quick Chat -->
+          <div class="relative">
+            <button id="btnQuickChat" class="px-2.5 py-1.5 rounded-xl bg-white/15 active:scale-95 text-white font-bold text-xs border border-white/20">💬</button>
+            <div id="quickChatMenu" class="hidden absolute bottom-10 right-0 z-40 w-44 bg-[#fffaf0] rounded-2xl shadow-2xl border-2 border-amber-300 p-1.5 space-y-1 text-xs text-amber-950">
+              <button data-chat="快点出牌啦~" class="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-amber-100 font-bold">⏱️ 快点出牌啦~</button>
+              <button data-chat="这手牌真旺！" class="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-amber-100 font-bold">✨ 这手牌真旺！</button>
+              <button data-chat="碰得好漂亮！" class="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-amber-100 font-bold">👏 碰得好漂亮！</button>
+              <button data-chat="小心我听牌咯~" class="w-full text-left px-2.5 py-1.5 rounded-xl hover:bg-amber-100 font-bold">😏 小心我听牌咯~</button>
+            </div>
+          </div>
+
+          <!-- Big Thumb Discard Button -->
+          <button id="btnDiscardSelected" class="hidden px-3.5 py-1.5 rounded-xl bg-rose-500 active:scale-95 text-white font-black text-xs shadow-lg border border-rose-200">
+            出牌
+          </button>
+        </div>
+      </div>
+
+      <!-- Hand Container: Wraps cleanly into 2 big thumb rows on mobile portrait, 1 row on landscape/tablet -->
+      <div class="pt-3 pb-1">
+        <div id="playerHand" class="flex flex-wrap sm:flex-nowrap items-end justify-center gap-x-1 gap-y-2.5"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-2xl bg-amber-950/92 text-amber-50 text-xs font-bold shadow-xl border border-amber-400/40 pointer-events-none max-w-[90vw] text-center"></div>
+
+  <!-- RESULT MODAL -->
+  <div id="resultModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-3">
+    <div class="bg-[#fffaf0] text-amber-950 rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border-4 border-amber-300 max-h-[88dvh] overflow-y-auto">
+      <div class="text-center">
+        <div id="resEmoji" class="text-4xl mb-1">🎉</div>
+        <h2 id="resTitle" class="text-xl font-black">胡牌啦！</h2>
+        <p id="resSubtitle" class="text-xs text-amber-800/80 mt-0.5"></p>
+      </div>
+      <div id="resHandBox" class="mt-3 bg-emerald-800/90 rounded-2xl p-2.5 border border-emerald-600">
+        <div class="text-[11px] text-emerald-100 font-bold mb-1.5">胡牌手牌与副露</div>
+        <div id="resHandTiles" class="flex flex-wrap items-center gap-1"></div>
+      </div>
+      <div class="mt-3 bg-white rounded-2xl p-3 border border-amber-200 space-y-1.5 text-xs">
+        <div class="font-extrabold flex items-center justify-between border-b border-amber-100 pb-1">
+          <span>本局算分明细</span>
+          <span id="resFormula" class="text-rose-600 font-bold"></span>
+        </div>
+        <div id="resScoreRows" class="space-y-1"></div>
+        <div id="resFlowerNote" class="text-[11px] text-amber-800 bg-amber-50 rounded-xl p-2 border border-amber-200/60 mt-1.5"></div>
+      </div>
+      <div class="mt-4 flex gap-2">
+        <button id="btnNextRound" class="flex-1 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-amber-950 font-black text-sm shadow">再来一局 🀄</button>
+        <button id="btnCloseResult" class="px-4 py-2.5 rounded-2xl bg-amber-100 text-amber-900 font-bold text-sm">看牌面</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS & RULES MODAL -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-3">
+    <div class="bg-[#fffaf0] text-amber-950 rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border-4 border-amber-200 max-h-[88dvh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-amber-200 pb-2.5">
+        <h2 class="text-base font-black">⚙️ 玩法设置与安装说明</h2>
+        <button data-close="settingsModal" class="w-8 h-8 rounded-full bg-amber-100 font-bold">✕</button>
+      </div>
+      <div class="mt-3 space-y-2.5 text-xs sm:text-sm">
+        <label class="flex items-center justify-between p-2.5 rounded-2xl bg-white border border-amber-200">
+          <div>
+            <div class="font-bold">允许碰牌</div>
+            <div class="text-[11px] text-amber-800/70">莆田麻将不可吃牌；关闭碰牌则为纯明胡</div>
+          </div>
+          <input id="optPeng" type="checkbox" class="w-5 h-5 accent-emerald-600" checked />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-2xl bg-white border border-amber-200">
+          <div>
+            <div class="font-bold">允许点炮胡</div>
+            <div class="text-[11px] text-amber-800/70">关闭后仅自摸、抢金、三金倒</div>
+          </div>
+          <input id="optDianPao" type="checkbox" class="w-5 h-5 accent-emerald-600" checked />
+        </label>
+        <label class="flex items-center justify-between p-2.5 rounded-2xl bg-white border border-amber-200">
+          <div>
+            <div class="font-bold">开启抢金与三金倒</div>
+            <div class="text-[11px] text-amber-800/70">起手听牌抢金 / 三张金直接胡</div>
+          </div>
+          <input id="optSpecialGold" type="checkbox" class="w-5 h-5 accent-emerald-600" checked />
+        </label>
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 leading-relaxed">
+          <strong>📱 手机操作小技巧：</strong><br/>
+          • <strong>出牌：</strong>双击手牌，或选中后<strong>向上滑动</strong> / 点「出牌」按钮。<br/>
+          • <strong>移动金牌：</strong>手指按住金牌直接<strong>左右拖拽</strong>到任意牌中间，或点击金牌后点「⬅ 左移 / 右移 ➡」。<br/>
+          • <strong>安装到桌面：</strong>部署后在 Safari 点分享→「添加到主屏幕」，或在 Chrome 点「安装应用」即可全屏当 App 玩！
+        </div>
+      </div>
+      <div class="mt-4 flex gap-2">
+        <button id="btnSaveSettings" class="flex-1 py-2.5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm">保存设置</button>
+        <button data-close="settingsModal" class="px-4 py-2.5 rounded-2xl bg-amber-100 text-amber-900 font-bold text-sm">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PVP LOBBY MODAL -->
+  <div id="lobbyModal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-3">
+    <div class="bg-[#fffaf0] text-amber-950 rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border-4 border-rose-200 max-h-[88dvh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-rose-200 pb-2.5">
+        <h2 class="text-base font-black">🌐 手机好友联机大厅</h2>
+        <button data-close="lobbyModal" class="w-8 h-8 rounded-full bg-rose-100 font-bold text-rose-900">✕</button>
+      </div>
+      <div class="mt-3 space-y-2.5 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold mb-1">我的昵称</label>
+            <input id="inpNickname" type="text" value="三花喵" maxlength="10" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white font-bold" />
+          </div>
+          <div>
+            <label class="block font-bold mb-1">联机服务器 (wss://)</label>
+            <input id="inpServerUrl" type="text" placeholder="wss://your-server.com" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between bg-white rounded-2xl p-2.5 border border-amber-200">
+          <div class="flex items-center gap-2">
+            <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span id="connStatusText" class="font-bold">当前：单机 AI 模式</span>
+          </div>
+          <button id="btnConnectWs" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">连接</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-white p-2.5 rounded-2xl border border-amber-200 flex flex-col gap-1.5">
+            <div class="font-bold">🏠 创建好友房</div>
+            <div id="createdRoomBox" class="hidden bg-amber-50 px-2 py-1 rounded-lg border border-amber-300 flex items-center justify-between">
+              <strong id="roomCodeDisplay" class="text-rose-600 tracking-widest"></strong>
+              <button id="btnCopyRoom" class="text-emerald-700 font-bold">复制</button>
+            </div>
+            <button id="btnCreateRoom" class="w-full py-2 rounded-xl bg-amber-400 font-extrabold">创建房间</button>
+          </div>
+          <div class="bg-white p-2.5 rounded-2xl border border-amber-200 flex flex-col gap-1.5">
+            <div class="font-bold">🔑 加入房间</div>
+            <input id="inpRoomCode" type="text" maxlength="6" placeholder="6位房号" class="w-full px-2 py-1 rounded-lg border border-amber-300 text-center font-bold tracking-widest" />
+            <button id="btnJoinRoom" class="w-full py-2 rounded-xl bg-rose-500 text-white font-extrabold">加入牌桌</button>
+          </div>
+        </div>
+        <div id="pvpRoomPanel" class="hidden bg-white p-3 rounded-2xl border-2 border-emerald-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-emerald-900">🪑 座位（空位 AI 补齐）</span>
+            <span id="pvpRoleTag" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">房主</span>
+          </div>
+          <div id="pvpSeatsGrid" class="grid grid-cols-2 gap-1.5"></div>
+          <div class="flex gap-2">
+            <button id="btnPvpReady" class="flex-1 py-2 rounded-xl bg-emerald-500 text-white font-extrabold">✅ 准备</button>
+            <button id="btnPvpStart" class="hidden flex-1 py-2 rounded-xl bg-amber-400 text-amber-950 font-black">🚀 开始</button>
+          </div>
+        </div>
+      </div>
+      <div class="mt-3 flex justify-end gap-2">
+        <button id="btnSwitchAI" class="px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-900 font-bold text-xs">切回单机 AI</button>
+        <button data-close="lobbyModal" class="px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 font-bold text-xs">关闭</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. SOUND & SPEECH ENGINES
+     ========================================================================= */
+  const SoundEngine = {
+    ctx: null,
+    enabled: true,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    playTone(freq, duration, type = 'sine', gainVal = 0.12, delay = 0) {
+      if (!this.enabled) return;
+      try {
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {}
+    },
+    click() { this.playTone(620, 0.05, 'triangle', 0.09); },
+    clack() {
+      this.playTone(260, 0.06, 'triangle', 0.16);
+      this.playTone(980, 0.035, 'sine', 0.08, 0.008);
+    },
+    meld() {
+      this.playTone(440, 0.08, 'triangle', 0.13, 0);
+      this.playTone(660, 0.12, 'triangle', 0.13, 0.06);
+    },
+    win() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => this.playTone(n, 0.22, 'triangle', 0.14, idx * 0.09));
+    }
+  };
+
+  const SpeechEngine = {
+    enabled: true,
+    zhVoice: null,
+    initVoice() {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        const voices = window.speechSynthesis.getVoices();
+        if (voices && voices.length) {
+          this.zhVoice = voices.find(v => /zh-CN|zh_CN|cmn/i.test(v.lang))
+            || voices.find(v => /^zh/i.test(v.lang)) || null;
+        }
+      } catch (e) {}
+    },
+    speak(text) {
+      if (!this.enabled) return;
+      try {
+        if (!('speechSynthesis' in window)) return;
+        if (!this.zhVoice) this.initVoice();
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'zh-CN';
+        if (this.zhVoice) u.voice = this.zhVoice;
+        u.rate = 1.06;
+        u.pitch = 1.08;
+        u.volume = 0.95;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+  };
+  if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => SpeechEngine.initVoice();
+
+  /* =========================================================================
+     2. TILES & SVG RENDERER (WITH CLASSIC DOUBLE-M 8条)
+     ========================================================================= */
+  const CN_NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const WINDS = ['东', '南', '西', '北'];
+  const BAI_ID = 33;
+
+  function tileName(id) {
+    if (id >= 0 && id <= 8) return CN_NUMS[id] + '万';
+    if (id >= 9 && id <= 17) return CN_NUMS[id - 9] + '条';
+    if (id >= 18 && id <= 26) return CN_NUMS[id - 18] + '筒';
+    if (id === 33) return '白板';
+    return '?';
+  }
+
+  const DOT_LAYOUTS = {
+    1: [[24, 32, 13, '#e11d48', true]],
+    2: [[24, 19, 7.5, '#15803d'], [24, 45, 7.5, '#1d4ed8']],
+    3: [[14, 15, 6.2, '#1d4ed8'], [24, 32, 6.2, '#e11d48'], [34, 49, 6.2, '#15803d']],
+    4: [[15, 19, 6.8, '#1d4ed8'], [33, 19, 6.8, '#15803d'], [15, 45, 6.8, '#15803d'], [33, 45, 6.8, '#1d4ed8']],
+    5: [[14, 16, 5.8, '#1d4ed8'], [34, 16, 5.8, '#15803d'], [24, 32, 5.8, '#e11d48'], [14, 48, 5.8, '#15803d'], [34, 48, 5.8, '#1d4ed8']],
+    6: [[16, 15, 5.6, '#15803d'], [32, 15, 5.6, '#15803d'], [16, 34, 5.6, '#e11d48'], [32, 34, 5.6, '#e11d48'], [16, 49, 5.6, '#e11d48'], [32, 49, 5.6, '#e11d48']],
+    7: [[13, 12, 5, '#15803d'], [24, 16, 5, '#15803d'], [35, 20, 5, '#15803d'], [16, 36, 5.4, '#e11d48'], [32, 36, 5.4, '#e11d48'], [16, 50, 5.4, '#e11d48'], [32, 50, 5.4, '#e11d48']],
+    8: [[16, 12, 4.9, '#1d4ed8'], [32, 12, 4.9, '#1d4ed8'], [16, 25, 4.9, '#1d4ed8'], [32, 25, 4.9, '#1d4ed8'], [16, 39, 4.9, '#1d4ed8'], [32, 39, 4.9, '#1d4ed8'], [16, 52, 4.9, '#1d4ed8'], [32, 52, 4.9, '#1d4ed8']],
+    9: [[12, 15, 4.9, '#15803d'], [24, 15, 4.9, '#15803d'], [36, 15, 4.9, '#15803d'], [12, 32, 4.9, '#e11d48'], [24, 32, 4.9, '#e11d48'], [36, 32, 4.9, '#e11d48'], [12, 49, 4.9, '#1d4ed8'], [24, 49, 4.9, '#1d4ed8'], [36, 49, 4.9, '#1d4ed8']]
+  };
+
+  function bambooStick(x, y, h, color) {
+    return `<g transform="translate(${x},${y})">
+      <rect x="-2.6" y="0" width="5.2" height="${h}" rx="2.5" fill="${color}" />
+      <rect x="-3.4" y="${(h * 0.45).toFixed(1)}" width="6.8" height="2" rx="1" fill="#fffdf8" />
+    </g>`;
+  }
+
+  function renderBambooSVG(num) {
+    if (num === 1) {
+      return `<g>
+        <ellipse cx="24" cy="36" rx="12" ry="10" fill="#22a06b" />
+        <circle cx="24" cy="23" r="8.5" fill="#2ebd85" />
+        <ellipse cx="24" cy="39" rx="7.5" ry="6" fill="#fef3c7" />
+        <circle cx="20.5" cy="22" r="1.8" fill="#1e293b" />
+        <circle cx="27.5" cy="22" r="1.8" fill="#1e293b" />
+        <circle cx="18.2" cy="24.5" r="1.6" fill="#fb7185" opacity="0.65" />
+        <circle cx="29.8" cy="24.5" r="1.6" fill="#fb7185" opacity="0.65" />
+        <polygon points="24,24 21.5,27 26.5,27" fill="#f59e0b" />
+        <path d="M19,46 L17,52 M29,46 L31,52" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" />
+      </g>`;
+    }
+    const g = '#16803c', r = '#dc2626', b = '#1d4ed8';
+    if (num === 8) {
+      const stalk = (x1, y1, x2, y2, col) => {
+        const mx = ((x1 + x2) / 2).toFixed(1), my = ((y1 + y2) / 2).toFixed(1);
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="4.4" stroke-linecap="round" />`
+             + `<circle cx="${mx}" cy="${my}" r="1.3" fill="#fffdf8" />`;
+      };
+      return `<g>
+        ${stalk(10, 10, 10, 28, g)}${stalk(12, 11, 23, 27, b)}${stalk(36, 11, 25, 27, b)}${stalk(38, 10, 38, 28, g)}
+        ${stalk(10, 36, 10, 54, g)}${stalk(12, 53, 23, 37, g)}${stalk(36, 53, 25, 37, g)}${stalk(38, 36, 38, 54, g)}
+      </g>`;
+    }
+    const layouts = {
+      2: [[24, 10, 19, g], [24, 35, 19, b]],
+      3: [[24, 10, 18, b], [15, 35, 19, g], [33, 35, 19, g]],
+      4: [[15, 11, 18, b], [33, 11, 18, g], [15, 35, 18, g], [33, 35, 18, b]],
+      5: [[13, 11, 18, g], [35, 11, 18, b], [24, 23, 18, r], [13, 35, 18, b], [35, 35, 18, g]],
+      6: [[13, 11, 18, g], [24, 11, 18, g], [35, 11, 18, g], [13, 35, 18, b], [24, 35, 18, b], [35, 35, 18, b]],
+      7: [[24, 7, 14, r], [13, 24, 15, g], [24, 24, 15, b], [35, 24, 15, g], [13, 42, 15, g], [24, 42, 15, b], [35, 42, 15, g]],
+      9: [[12, 8, 14, r], [24, 8, 14, b], [36, 8, 14, g], [12, 25, 14, r], [24, 25, 14, b], [36, 25, 14, g], [12, 42, 14, r], [24, 42, 14, b], [36, 42, 14, g]]
+    };
+    return (layouts[num] || []).map(([x, y, h, c]) => bambooStick(x, y, h, c)).join('');
+  }
+
+  function renderTileSVG(id) {
+    let inner = '';
+    if (id >= 0 && id <= 8) {
+      inner = `<text x="24" y="25" text-anchor="middle" font-size="21" font-weight="900" fill="#1e293b">${CN_NUMS[id]}</text>
+               <text x="24" y="52" text-anchor="middle" font-size="23" font-weight="900" fill="#dc2626">萬</text>`;
+    } else if (id >= 9 && id <= 17) {
+      inner = renderBambooSVG(id - 8);
+    } else if (id >= 18 && id <= 26) {
+      const num = id - 17;
+      inner = DOT_LAYOUTS[num].map(([cx, cy, r, col, isOne]) => isOne
+        ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff1f2" stroke="${col}" stroke-width="2.4" /><circle cx="${cx}" cy="${cy}" r="5.2" fill="${col}" /><circle cx="${cx}" cy="${cy}" r="2" fill="#fff" />`
+        : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" /><circle cx="${cx}" cy="${cy}" r="${(r * 0.5).toFixed(1)}" fill="none" stroke="#fffdf8" stroke-width="1.3" />`
+      ).join('');
+    } else if (id === 33) {
+      inner = `<rect x="8" y="9" width="32" height="46" rx="4" fill="none" stroke="#2563eb" stroke-width="2.6" />
+               <rect x="12" y="13" width="24" height="38" rx="2" fill="none" stroke="#60a5fa" stroke-width="1.2" stroke-dasharray="3 2" />
+               <text x="24" y="38" text-anchor="middle" font-size="14" font-weight="800" fill="#3b82f6" opacity="0.75">白</text>`;
+    }
+    return `<svg viewBox="0 0 48 64" class="w-full h-full block pointer-events-none">${inner}</svg>`;
+  }
+
+  function createTileEl(id, sizeClass, opts = {}) {
+    const el = document.createElement('div');
+    const isGold = opts.isGold !== undefined ? opts.isGold : (id === G.goldTile && !opts.isBack);
+    el.className = `mj-tile ${sizeClass}${isGold ? ' gold-tile' : ''}${opts.isBack ? ' tile-back' : ''}${opts.selected ? ' selected' : ''}${opts.drawnGap ? ' drawn-gap' : ''}${opts.isLatest ? ' latest-discard' : ''}`;
+    if (!opts.isBack) {
+      el.innerHTML = renderTileSVG(id);
+      if (isGold) {
+        const b = document.createElement('span');
+        b.className = 'gold-badge';
+        b.textContent = '金';
+        el.appendChild(b);
+      }
+      if (opts.drawnGap) {
+        const nb = document.createElement('span');
+        nb.className = 'new-badge';
+        nb.textContent = '新';
+        el.appendChild(nb);
+      }
+      if (opts.isLatest) {
+        const arr = document.createElement('span');
+        arr.className = 'latest-arrow';
+        arr.textContent = '▼';
+        el.appendChild(arr);
+      }
+    }
+    return el;
+  }
+
+  /* =========================================================================
+     3. PUTIAN 16-TILE WIN CHECKER
+     ========================================================================= */
+  function toCounts(arr) {
+    const c = new Int8Array(34);
+    for (let i = 0; i < arr.length; i++) c[arr[i]]++;
+    return c;
+  }
+
+  function canFormSets(counts, golds, memo) {
+    let i = 0;
+    while (i < 34 && counts[i] === 0) i++;
+    if (i === 34) return golds % 3 === 0;
+    let key = i + ':' + golds + ':';
+    for (let k = i; k < 34; k++) key += counts[k];
+    if (memo.has(key)) return memo.get(key);
+
+    const c0 = counts[i];
+    const needTrip = c0 >= 3 ? 0 : (3 - c0);
+    if (golds >= needTrip) {
+      const take = Math.min(3, c0);
+      counts[i] -= take;
+      if (canFormSets(counts, golds - needTrip, memo)) { counts[i] += take; memo.set(key, true); return true; }
+      counts[i] += take;
+    }
+    if (i < 27) {
+      const r = i % 9;
+      if (r <= 6) {
+        const h1 = counts[i + 1] > 0 ? 1 : 0, h2 = counts[i + 2] > 0 ? 1 : 0;
+        const need = (1 - h1) + (1 - h2);
+        if (golds >= need) {
+          counts[i]--; counts[i + 1] -= h1; counts[i + 2] -= h2;
+          if (canFormSets(counts, golds - need, memo)) { counts[i]++; counts[i + 1] += h1; counts[i + 2] += h2; memo.set(key, true); return true; }
+          counts[i]++; counts[i + 1] += h1; counts[i + 2] += h2;
+        }
+      }
+      if (r >= 1 && r <= 7 && counts[i - 1] === 0 && golds >= 1) {
+        const h1 = counts[i + 1] > 0 ? 1 : 0, need = 1 + (1 - h1);
+        if (golds >= need) {
+          counts[i]--; counts[i + 1] -= h1;
+          if (canFormSets(counts, golds - need, memo)) { counts[i]++; counts[i + 1] += h1; memo.set(key, true); return true; }
+          counts[i]++; counts[i + 1] += h1;
+        }
+      }
+      if (r >= 2 && counts[i - 2] === 0 && counts[i - 1] === 0 && golds >= 2) {
+        counts[i]--;
+        if (canFormSets(counts, golds - 2, memo)) { counts[i]++; memo.set(key, true); return true; }
+        counts[i]++;
+      }
+    }
+    memo.set(key, false);
+    return false;
+  }
+
+  function checkStandardWin(handArr, meldsCount, goldId) {
+    if (handArr.length + meldsCount * 3 !== 17) return false;
+    const counts = toCounts(handArr);
+    const golds = counts[goldId];
+    counts[goldId] = 0;
+    if (golds >= 2 && canFormSets(counts, golds - 2, new Map())) return { ok: true, goldPair: true };
+    for (let p = 0; p < 34; p++) {
+      if (counts[p] >= 2) {
+        counts[p] -= 2;
+        if (canFormSets(counts, golds, new Map())) { counts[p] += 2; return { ok: true, goldPair: false }; }
+        counts[p] += 2;
+      } else if (counts[p] === 1 && golds >= 1) {
+        counts[p] -= 1;
+        if (canFormSets(counts, golds - 1, new Map())) { counts[p] += 1; return { ok: true, goldPair: false }; }
+        counts[p] += 1;
+      }
+    }
+    return false;
+  }
+
+  function countGolds(arr, goldId) {
+    let n = 0;
+    for (let i = 0; i < arr.length; i++) if (arr[i] === goldId) n++;
+    return n;
+  }
+
+  function canWinHand(handArr, meldsCount, goldId, allowThreeGold = true) {
+    if (allowThreeGold && countGolds(handArr, goldId) >= 3) return { ok: true, type: '三金倒' };
+    const std = checkStandardWin(handArr, meldsCount, goldId);
+    if (std) return { ok: true, type: std.goldPair ? '金雀胡' : '平胡' };
+    return false;
+  }
+
+  function sortHand(handArr, goldId, preserveGoldSlots = false) {
+    if (!preserveGoldSlots) {
+      handArr.sort((a, b) => {
+        const ag = a === goldId ? 0 : 1, bg = b === goldId ? 0 : 1;
+        return ag !== bg ? ag - bg : a - b;
+      });
+      return;
+    }
+    const goldPos = [], normals = [];
+    for (let i = 0; i < handArr.length; i++) {
+      if (handArr[i] === goldId) goldPos.push(i);
+      else normals.push(handArr[i]);
+    }
+    normals.sort((a, b) => a - b);
+    const out = normals.slice();
+    goldPos.forEach(pos => out.splice(Math.min(pos, out.length), 0, goldId));
+    handArr.length = 0;
+    out.forEach(t => handArr.push(t));
+  }
+
+  /* =========================================================================
+     4. GAME STATE & TURN ENGINE
+     ========================================================================= */
+  const SEAT_NAMES = ['三花喵（你）', '小柴犬', '甜心兔', '圆滚滚'];
+  const G = {
+    mode: 'ai',
+    mySeat: 0,
+    isHost: true,
+    round: 1,
+    dealer: 0,
+    dealerStreak: 0,
+    wall: [],
+    deadWallMin: 10,
+    goldTile: 0,
+    players: [],
+    discards: [],
+    turn: 0,
+    phase: 'idle',
+    selectedIdx: -1,
+    justDrew: false,
+    lastDiscard: null,
+    pendingTimers: [],
+    rules: { allowPeng: true, allowDianPao: true, allowSpecialGold: true }
+  };
+
+  function toViewSeat(absSeat) { return (absSeat - G.mySeat + 4) % 4; }
+  function clearTimers() { G.pendingTimers.forEach(t => clearTimeout(t)); G.pendingTimers = []; }
+  function schedule(fn, ms) {
+    const id = setTimeout(() => { G.pendingTimers = G.pendingTimers.filter(x => x !== id); fn(); }, ms);
+    G.pendingTimers.push(id);
+  }
+
+  function showToast(msg, ms = 2200) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.add('hidden'), ms);
+  }
+
+  function showShout(seat, text) {
+    const el = document.getElementById(`shout-${toViewSeat(seat)}`);
+    if (!el) return;
+    el.textContent = text;
+    el.classList.remove('hidden');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.add('hidden'), 1500);
+  }
+
+  function initPlayers(resetScores = false) {
+    const prevScores = G.players.length === 4 && !resetScores ? G.players.map(p => p.score) : [100, 100, 100, 100];
+    const rps = NetworkAdapter.roomPlayers || [];
+    G.players = [0, 1, 2, 3].map(i => {
+      const rp = G.mode === 'online' ? rps.find(x => x.seat === i) : null;
+      const isMe = i === G.mySeat;
+      const isHuman = G.mode === 'online' ? Boolean(rp) : (i === 0);
+      const baseName = rp ? rp.nickname : (i === 0 ? (document.getElementById('inpNickname')?.value.trim() || '三花喵') : SEAT_NAMES[i]);
+      return {
+        seat: i,
+        name: isMe ? baseName + '（你）' : (G.mode === 'online' && !rp ? SEAT_NAMES[i] + '(AI)' : baseName),
+        score: prevScores[i],
+        hand: [],
+        melds: [],
+        isHuman,
+        isAI: !isHuman
+      };
+    });
+  }
+
+  function buildShuffledWall() {
+    const deck = [];
+    for (let id = 0; id < 27; id++) for (let k = 0; k < 4; k++) deck.push(id);
+    for (let k = 0; k < 4; k++) deck.push(BAI_ID);
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    return deck;
+  }
+
+  function drawFromHead() { return G.wall.length <= G.deadWallMin ? null : G.wall.shift(); }
+  function drawFromTail() { return G.wall.length <= G.deadWallMin ? null : G.wall.pop(); }
+
+  function startRound(resetScores = false) {
+    clearTimers();
+    document.getElementById('resultModal').classList.add('hidden');
+    if (resetScores) { G.round = 1; G.dealer = 0; G.dealerStreak = 0; }
+    initPlayers(resetScores);
+    G.wall = buildShuffledWall();
+    G.deadWallMin = 10;
+    G.discards = [];
+    G.lastDiscard = null;
+    G.selectedIdx = -1;
+    G.justDrew = false;
+
+    for (let r = 0; r < 4; r++) {
+      for (let off = 0; off < 4; off++) {
+        const s = (G.dealer + off) % 4;
+        for (let k = 0; k < 4; k++) G.players[s].hand.push(G.wall.shift());
+      }
+    }
+    G.players[G.dealer].hand.push(G.wall.shift());
+    G.goldTile = G.wall.pop();
+    G.players.forEach(p => sortHand(p.hand, G.goldTile, false));
+    G.turn = G.dealer;
+    G.justDrew = true;
+    G.phase = 'play';
+    renderAll();
+
+    if (G.rules.allowSpecialGold && checkOpeningRobGold()) return;
+    showToast(`第 ${G.round} 局开牌 · 本局金牌【${tileName(G.goldTile)}】`, 2400);
+    beginTurn(G.dealer, true);
+  }
+
+  function checkOpeningRobGold() {
+    const p0 = G.players[G.mySeat];
+    let canRob = false;
+    if (G.dealer === G.mySeat) {
+      for (let i = 0; i < p0.hand.length; i++) {
+        const sub = p0.hand.slice(0, i).concat(p0.hand.slice(i + 1));
+        if (checkStandardWin(sub.concat(G.goldTile), 0, G.goldTile)) { canRob = true; break; }
+      }
+    } else if (checkStandardWin(p0.hand.concat(G.goldTile), 0, G.goldTile)) {
+      canRob = true;
+    }
+    if (canRob) {
+      G.phase = 'rob_gold';
+      renderActions([
+        { label: '⚡ 抢金胡', style: 'win', onClick: () => executeWin(G.mySeat, '抢金胡', null, G.goldTile) },
+        { label: '过', style: 'pass', onClick: () => { G.phase = 'play'; clearActions(); beginTurn(G.dealer, true); } }
+      ]);
+      return true;
+    }
+    return false;
+  }
+
+  function findAnGangs(p) {
+    const c = toCounts(p.hand), list = [];
+    for (let id = 0; id < 34; id++) if (id !== G.goldTile && c[id] === 4) list.push(id);
+    return list;
+  }
+
+  function findBuGangs(p) {
+    const list = [];
+    p.melds.forEach(m => { if (m.type === 'peng' && p.hand.includes(m.tiles[0]) && m.tiles[0] !== G.goldTile) list.push(m.tiles[0]); });
+    return list;
+  }
+
+  function beginTurn(seat, isOpening = false) {
+    if (G.phase === 'ended') return;
+    G.turn = seat;
+    G.phase = 'play';
+    G.selectedIdx = -1;
+    clearActions();
+    const p = G.players[seat];
+    if (!isOpening) {
+      const tile = drawFromHead();
+      if (tile === null) { finishDrawRound(); return; }
+      p.hand.push(tile);
+      G.justDrew = true;
+    }
+    renderAll();
+
+    const winRes = canWinHand(p.hand, p.melds.length, G.goldTile, G.rules.allowSpecialGold);
+    const agangs = findAnGangs(p);
+    const bgangs = findBuGangs(p);
+
+    if (p.isHuman && seat === G.mySeat) {
+      const acts = [];
+      if (winRes) {
+        const wn = isOpening && seat === G.dealer && winRes.type !== '三金倒' ? '天胡' : (winRes.type === '三金倒' ? '三金倒' : '自摸');
+        acts.push({ label: `🎉 ${wn}`, style: 'win', onClick: () => executeWin(seat, wn, null) });
+      }
+      agangs.forEach(t => acts.push({ label: `暗杠 ${tileName(t)}`, style: 'gang', onClick: () => executeAnGang(seat, t) }));
+      bgangs.forEach(t => acts.push({ label: `补杠 ${tileName(t)}`, style: 'gang', onClick: () => executeBuGang(seat, t) }));
+      if (acts.length) {
+        acts.push({ label: '过', style: 'pass', onClick: () => clearActions() });
+        renderActions(acts);
+      }
+    } else if (p.isAI) {
+      schedule(() => aiTakeTurn(seat, winRes, agangs, bgangs, isOpening), 1350);
+    }
+  }
+
+  function executeAnGang(seat, tileId) {
+    const p = G.players[seat];
+    for (let k = 0; k < 4; k++) { const i = p.hand.indexOf(tileId); if (i !== -1) p.hand.splice(i, 1); }
+    p.melds.push({ type: 'agang', tiles: [tileId, tileId, tileId, tileId] });
+    G.deadWallMin += 2;
+    showShout(seat, '暗杠 ✨');
+    SoundEngine.meld();
+    SpeechEngine.speak('暗杠');
+    clearActions();
+    const rep = drawFromTail();
+    if (rep === null) { finishDrawRound(); return; }
+    p.hand.push(rep);
+    G.justDrew = true;
+    renderAll();
+    beginTurn(seat, true);
+  }
+
+  function executeBuGang(seat, tileId) {
+    const p = G.players[seat];
+    const i = p.hand.indexOf(tileId);
+    if (i !== -1) p.hand.splice(i, 1);
+    const m = p.melds.find(x => x.type === 'peng' && x.tiles[0] === tileId);
+    if (m) { m.type = 'mgang'; m.tiles.push(tileId); }
+    G.deadWallMin += 1;
+    showShout(seat, '补杠 ✨');
+    SoundEngine.meld();
+    SpeechEngine.speak('杠');
+    clearActions();
+    const rep = drawFromTail();
+    if (rep === null) { finishDrawRound(); return; }
+    p.hand.push(rep);
+    G.justDrew = true;
+    renderAll();
+    beginTurn(seat, true);
+  }
+
+  function discardTile(seat, handIdx) {
+    if (G.phase !== 'play' || G.turn !== seat) return;
+    const p = G.players[seat];
+    const tile = p.hand[handIdx];
+    if (tile === undefined) return;
+    if (tile === G.goldTile && p.hand.some(t => t !== G.goldTile)) {
+      if (seat === G.mySeat) showToast('金牌是万能百搭，不能打出哦！');
+      return;
+    }
+    p.hand.splice(handIdx, 1);
+    sortHand(p.hand, G.goldTile, seat === G.mySeat);
+    G.justDrew = false;
+    G.selectedIdx = -1;
+    clearActions();
+    G.discards.push({ seat, tile });
+    G.lastDiscard = { seat, tile };
+    SoundEngine.clack();
+    SpeechEngine.speak(tileName(tile));
+    renderAll();
+    evaluateClaims(seat, tile);
+  }
+
+  function evaluateClaims(discardSeat, tile) {
+    G.phase = 'await_claim';
+    let humanCanHu = false, aiHuSeat = -1;
+    if (G.rules.allowDianPao) {
+      for (let off = 1; off <= 3; off++) {
+        const s = (discardSeat + off) % 4;
+        const p = G.players[s];
+        if (checkStandardWin(p.hand.concat(tile), p.melds.length, G.goldTile)) {
+          if (s === G.mySeat) humanCanHu = true;
+          else if (aiHuSeat === -1) aiHuSeat = s;
+        }
+      }
+    }
+    const pMe = G.players[G.mySeat];
+    const cnt = pMe.hand.filter(t => t === tile).length;
+    const canGang = discardSeat !== G.mySeat && tile !== G.goldTile && cnt === 3;
+    const canPeng = G.rules.allowPeng && discardSeat !== G.mySeat && tile !== G.goldTile && cnt >= 2;
+
+    if (humanCanHu || canGang || canPeng) {
+      const acts = [];
+      if (humanCanHu) acts.push({ label: `🎉 胡 ${tileName(tile)}`, style: 'win', onClick: () => executeWin(G.mySeat, '点炮胡', discardSeat, tile) });
+      if (canGang) acts.push({ label: `明杠 ${tileName(tile)}`, style: 'gang', onClick: () => executeMingGang(G.mySeat, discardSeat, tile) });
+      if (canPeng) acts.push({ label: `碰 ${tileName(tile)}`, style: 'meld', onClick: () => executePeng(G.mySeat, discardSeat, tile) });
+      acts.push({ label: '过', style: 'pass', onClick: () => { clearActions(); resolveAIClaims(discardSeat, tile, aiHuSeat); } });
+      renderActions(acts);
+      return;
+    }
+    resolveAIClaims(discardSeat, tile, aiHuSeat);
+  }
+
+  function resolveAIClaims(discardSeat, tile, aiHuSeat) {
+    if (aiHuSeat !== -1) { schedule(() => executeWin(aiHuSeat, '点炮胡', discardSeat, tile), 1050); return; }
+    for (let off = 1; off <= 3; off++) {
+      const s = (discardSeat + off) % 4;
+      if (s === G.mySeat || !G.players[s].isAI) continue;
+      const cnt = G.players[s].hand.filter(t => t === tile).length;
+      if (tile !== G.goldTile && cnt === 3) { schedule(() => executeMingGang(s, discardSeat, tile), 1050); return; }
+      if (G.rules.allowPeng && tile !== G.goldTile && cnt === 2 && Math.random() < 0.72) { schedule(() => executePeng(s, discardSeat, tile), 1050); return; }
+    }
+    schedule(() => beginTurn((discardSeat + 1) % 4), 850);
+  }
+
+  function popLastDiscard() {
+    G.discards.pop();
+    G.lastDiscard = G.discards.length ? G.discards[G.discards.length - 1] : null;
+  }
+
+  function executePeng(seat, fromSeat, tile) {
+    clearActions();
+    popLastDiscard();
+    const p = G.players[seat];
+    for (let k = 0; k < 2; k++) p.hand.splice(p.hand.indexOf(tile), 1);
+    p.melds.push({ type: 'peng', tiles: [tile, tile, tile] });
+    showShout(seat, '碰！');
+    SoundEngine.meld();
+    SpeechEngine.speak('碰');
+    G.turn = seat;
+    G.phase = 'play';
+    G.justDrew = false;
+    renderAll();
+    if (p.isAI) schedule(() => aiDiscardOnly(seat), 1150);
+  }
+
+  function executeMingGang(seat, fromSeat, tile) {
+    clearActions();
+    popLastDiscard();
+    const p = G.players[seat];
+    for (let k = 0; k < 3; k++) p.hand.splice(p.hand.indexOf(tile), 1);
+    p.melds.push({ type: 'mgang', tiles: [tile, tile, tile, tile] });
+    G.deadWallMin += 1;
+    showShout(seat, '明杠 ✨');
+    SoundEngine.meld();
+    SpeechEngine.speak('明杠');
+    const rep = drawFromTail();
+    if (rep === null) { finishDrawRound(); return; }
+    p.hand.push(rep);
+    G.turn = seat;
+    G.phase = 'play';
+    G.justDrew = true;
+    renderAll();
+    beginTurn(seat, true);
+  }
+
+  function aiTakeTurn(seat, winRes, agangs, bgangs, isOpening) {
+    if (G.phase !== 'play' || G.turn !== seat) return;
+    if (winRes) {
+      const wn = isOpening && seat === G.dealer && winRes.type !== '三金倒' ? '天胡' : (winRes.type === '三金倒' ? '三金倒' : '自摸');
+      executeWin(seat, wn, null);
+      return;
+    }
+    if (agangs.length) { executeAnGang(seat, agangs[0]); return; }
+    if (bgangs.length) { executeBuGang(seat, bgangs[0]); return; }
+    aiDiscardOnly(seat);
+  }
+
+  function aiDiscardOnly(seat) {
+    if (G.phase !== 'play' || G.turn !== seat) return;
+    const p = G.players[seat];
+    const counts = toCounts(p.hand);
+    let bestIdx = -1, lowest = 9999;
+    for (let i = 0; i < p.hand.length; i++) {
+      const t = p.hand[i];
+      if (t === G.goldTile) continue;
+      let val = counts[t] >= 3 ? 30 : (counts[t] === 2 ? 14 : 0);
+      if (t < 27) {
+        const r = t % 9;
+        if (r > 0 && counts[t - 1] > 0) val += 11;
+        if (r < 8 && counts[t + 1] > 0) val += 11;
+        if (r > 1 && counts[t - 2] > 0) val += 4;
+        if (r < 7 && counts[t + 2] > 0) val += 4;
+        if (r >= 2 && r <= 6) val += 3;
+      }
+      val += Math.random() * 1.5;
+      if (val < lowest) { lowest = val; bestIdx = i; }
+    }
+    discardTile(seat, bestIdx === -1 ? p.hand.length - 1 : bestIdx);
+  }
+
+  /* =========================================================================
+     5. SCORING & RESULT MODAL
+     ========================================================================= */
+  function calcPts(p) {
+    const golds = countGolds(p.hand, G.goldTile);
+    let mg = 0, ag = 0;
+    p.melds.forEach(m => { if (m.type === 'mgang') mg++; if (m.type === 'agang') ag++; });
+    const gangPts = mg + ag * 2;
+    return { goldPts: golds, gangPts, total: golds + gangPts };
+  }
+
+  function executeWin(winnerSeat, winType, fromSeat = null, extraTile = null) {
+    clearTimers();
+    clearActions();
+    G.phase = 'ended';
+    SoundEngine.win();
+    SpeechEngine.speak(winType === '点炮胡' ? '胡啦' : winType);
+
+    const w = G.players[winnerSeat];
+    if (extraTile !== null && w.hand.length + w.melds.length * 3 === 16) w.hand.push(extraTile);
+    sortHand(w.hand, G.goldTile, false);
+    showShout(winnerSeat, `${winType}！🎉`);
+
+    const base = 1 + G.dealerStreak;
+    const st = calcPts(w);
+    const isAllPay = winType !== '点炮胡';
+    const mult = isAllPay ? 2 : 1;
+    const unit = (base + st.goldPts + st.gangPts) * mult;
+    const deltas = [0, 0, 0, 0];
+
+    if (isAllPay) {
+      for (let s = 0; s < 4; s++) {
+        if (s === winnerSeat) continue;
+        const pay = unit + (s === G.dealer && winnerSeat !== G.dealer ? 2 : 0);
+        deltas[s] -= pay; deltas[winnerSeat] += pay;
+      }
+    } else if (fromSeat !== null) {
+      const pay = unit + (fromSeat === G.dealer && winnerSeat !== G.dealer ? 2 : 0);
+      deltas[fromSeat] -= pay; deltas[winnerSeat] += pay;
+    }
+
+    const losers = [0, 1, 2, 3].filter(s => s !== winnerSeat);
+    const lStats = {};
+    losers.forEach(s => { lStats[s] = calcPts(G.players[s]).total; });
+    const fDeltas = [0, 0, 0, 0];
+    for (let i = 0; i < losers.length; i++) {
+      for (let j = i + 1; j < losers.length; j++) {
+        const diff = lStats[losers[i]] - lStats[losers[j]];
+        fDeltas[losers[i]] += diff; fDeltas[losers[j]] -= diff;
+      }
+    }
+    for (let s = 0; s < 4; s++) G.players[s].score += deltas[s] + fDeltas[s];
+
+    if (winnerSeat === G.dealer) G.dealerStreak++;
+    else { G.dealer = (G.dealer + 1) % 4; G.dealerStreak = 0; }
+    G.round++;
+    renderAll();
+
+    document.getElementById('resEmoji').textContent = winnerSeat === G.mySeat ? '🎉' : '🀄';
+    document.getElementById('resTitle').textContent = `${w.name} ${winType}！`;
+    document.getElementById('resSubtitle').textContent = fromSeat !== null ? `由 ${G.players[fromSeat].name} 点炮` : '三家通赔 ×2';
+    document.getElementById('resHandBox').classList.remove('hidden');
+    const ht = document.getElementById('resHandTiles');
+    ht.innerHTML = '';
+    w.melds.forEach(m => {
+      const g = document.createElement('div');
+      g.className = 'flex items-center gap-0.5 mr-1.5 bg-emerald-950/40 p-0.5 rounded';
+      m.tiles.forEach(t => g.appendChild(createTileEl(t, 'mini-tile')));
+      ht.appendChild(g);
+    });
+    w.hand.forEach(t => ht.appendChild(createTileEl(t, 'mini-tile')));
+    document.getElementById('resFormula').textContent = `(底${base}+金${st.goldPts}+杠${st.gangPts})×${mult}`;
+    document.getElementById('resScoreRows').innerHTML = G.players.map((p, idx) => {
+      const d = deltas[idx] + fDeltas[idx];
+      const cls = d > 0 ? 'text-emerald-600' : (d < 0 ? 'text-rose-600' : 'text-slate-500');
+      return `<div class="flex justify-between py-0.5">
+        <span class="font-bold">${p.name}${idx === winnerSeat ? ' 👑' : ''}</span>
+        <span><strong class="${cls}">${d > 0 ? '+' : ''}${d}</strong> <span class="text-amber-700 ml-1">总 ${p.score}</span></span>
+      </div>`;
+    }).join('');
+    document.getElementById('resFlowerNote').textContent = '✨ 闲家金/杠差额：' + Object.entries(lStats).map(([s, v]) => `${G.players[s].name} ${v}分`).join(' · ');
+    document.getElementById('resultModal').classList.remove('hidden');
+  }
+
+  function finishDrawRound() {
+    clearTimers();
+    clearActions();
+    G.phase = 'ended';
+    G.dealerStreak++;
+    G.round++;
+    renderAll();
+    document.getElementById('resEmoji').textContent = '🍃';
+    document.getElementById('resTitle').textContent = '海底流局（臭庄）';
+    document.getElementById('resSubtitle').textContent = '庄家连庄，下一局继续！';
+    document.getElementById('resHandBox').classList.add('hidden');
+    document.getElementById('resFormula').textContent = '本局不计分';
+    document.getElementById('resScoreRows').innerHTML = G.players.map(p => `<div class="flex justify-between"><span>${p.name}</span><strong>总 ${p.score}</strong></div>`).join('');
+    document.getElementById('resFlowerNote').textContent = '流局不计分。';
+    document.getElementById('resultModal').classList.remove('hidden');
+  }
+
+  /* =========================================================================
+     6. RENDERING + TOUCH SWIPE-UP DISCARD & TOUCH GOLD DRAG
+     ========================================================================= */
+  function renderAll() {
+    document.getElementById('roundInfo').textContent = `第${G.round}局 · 连庄${G.dealerStreak}`;
+    document.getElementById('wallCount').textContent = Math.max(0, G.wall.length - G.deadWallMin);
+    const tb = document.getElementById('turnBanner');
+    tb.textContent = G.phase === 'ended' ? '本局结束' : (G.turn === G.mySeat ? '✨ 轮到你出牌' : `${G.players[G.turn].name} 思考中`);
+
+    const gs = document.getElementById('goldShowcase');
+    gs.innerHTML = '';
+    gs.appendChild(createTileEl(G.goldTile, 'meld-tile', { isGold: true }));
+
+    G.players.forEach((p, absIdx) => {
+      const idx = toViewSeat(absIdx);
+      document.getElementById(`name-${idx}`).textContent = p.name;
+      document.getElementById(`score-${idx}`).textContent = p.score;
+      document.getElementById(`wind-${idx}`).textContent = WINDS[(absIdx - G.dealer + 4) % 4];
+      const dEl = document.getElementById(`dealer-${idx}`);
+      if (absIdx === G.dealer) dEl.classList.remove('hidden'); else dEl.classList.add('hidden');
+      const aEl = document.getElementById(`avatar-${idx}`);
+      if (G.turn === absIdx && G.phase !== 'ended') aEl.classList.add('avatar-ring-active'); else aEl.classList.remove('avatar-ring-active');
+      const hc = document.getElementById(`handcnt-${idx}`);
+      if (hc) hc.textContent = `${p.handCount !== undefined ? p.handCount : p.hand.length}张`;
+      if (idx === 0) document.getElementById('goldCount-0').textContent = `金牌 ${countGolds(p.hand, G.goldTile)}`;
+
+      const mb = document.getElementById(`melds-${idx}`);
+      mb.innerHTML = '';
+      p.melds.forEach(m => {
+        const g = document.createElement('div');
+        g.className = 'flex items-center gap-0.5 bg-emerald-950/40 px-1 py-0.5 rounded';
+        m.tiles.forEach((t, ti) => g.appendChild(createTileEl(t, idx === 0 ? 'meld-tile' : 'mini-tile', { isBack: m.type === 'agang' && idx !== 0 && ti < 3 })));
+        mb.appendChild(g);
+      });
+    });
+
+    const pool = document.getElementById('discardPool');
+    pool.innerHTML = '';
+    G.discards.forEach((d, idx) => pool.appendChild(createTileEl(d.tile, 'discard-tile', { isLatest: idx === G.discards.length - 1 })));
+    pool.scrollTop = pool.scrollHeight;
+    document.getElementById('lastDiscardLabel').textContent = G.lastDiscard
+      ? `${G.players[G.lastDiscard.seat].name}：${tileName(G.lastDiscard.tile)}` : '尚无出牌';
+
+    renderHumanHand();
+    if (G.mode === 'online' && G.isHost && NetworkAdapter.connected && NetworkAdapter.roomId) NetworkAdapter.syncStateToServer();
+  }
+
+  function renderHumanHand() {
+    const p0 = G.players[G.mySeat];
+    if (!p0) return;
+    const handEl = document.getElementById('playerHand');
+    handEl.innerHTML = '';
+    const canDiscardNow = G.phase === 'play' && G.turn === G.mySeat;
+
+    p0.hand.forEach((tileId, idx) => {
+      const drawnGap = G.justDrew && idx === p0.hand.length - 1 && p0.hand.length % 3 === 2;
+      const isGold = tileId === G.goldTile;
+      const tileEl = createTileEl(tileId, 'hand-tile', { selected: idx === G.selectedIdx, drawnGap });
+      tileEl.dataset.idx = String(idx);
+
+      // Unified Pointer Events for Touch Swipe-Up Discard & Touch Drag Gold!
+      let startX = 0, startY = 0, moved = false;
+      tileEl.addEventListener('pointerdown', (ev) => {
+        startX = ev.clientX;
+        startY = ev.clientY;
+        moved = false;
+        tileEl.setPointerCapture(ev.pointerId);
+      });
+      tileEl.addEventListener('pointermove', (ev) => {
+        if (!tileEl.hasPointerCapture(ev.pointerId)) return;
+        const dx = ev.clientX - startX, dy = ev.clientY - startY;
+        if (Math.abs(dx) > 12 || Math.abs(dy) > 12) moved = true;
+        if (!isGold && canDiscardNow && dy < -14) {
+          tileEl.style.transform = `translateY(${Math.max(-44, dy)}px)`;
+        }
+      });
+      tileEl.addEventListener('pointerup', (ev) => {
+        if (!tileEl.hasPointerCapture(ev.pointerId)) return;
+        tileEl.releasePointerCapture(ev.pointerId);
+        tileEl.style.transform = '';
+        const dx = ev.clientX - startX, dy = ev.clientY - startY;
+
+        // Touch/Mouse Drag Gold tile left/right to drop on target slot
+        if (isGold && moved) {
+          const targetEl = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.hand-tile');
+          if (targetEl && targetEl.dataset.idx !== undefined) {
+            const toIdx = parseInt(targetEl.dataset.idx, 10);
+            if (!isNaN(toIdx) && toIdx !== idx) {
+              const [m] = p0.hand.splice(idx, 1);
+              p0.hand.splice(toIdx, 0, m);
+              G.selectedIdx = toIdx;
+              SoundEngine.click();
+              renderHumanHand();
+              return;
+            }
+          }
+        }
+
+        // Swipe up to discard non-Gold tile on phone!
+        if (!isGold && canDiscardNow && dy < -36) {
+          doHumanDiscard(idx, tileId);
+          return;
+        }
+
+        // Tap behavior
+        if (!moved) {
+          SoundEngine.click();
+          if (isGold) {
+            G.selectedIdx = (G.selectedIdx === idx) ? -1 : idx;
+            renderHumanHand();
+            return;
+          }
+          if (!canDiscardNow) {
+            G.selectedIdx = (G.selectedIdx === idx) ? -1 : idx;
+            renderHumanHand();
+            return;
+          }
+          if (G.selectedIdx === idx) doHumanDiscard(idx, tileId);
+          else { G.selectedIdx = idx; renderHumanHand(); }
+        }
+      });
+
+      handEl.appendChild(tileEl);
+    });
+
+    const selectedIsGold = G.selectedIdx >= 0 && G.selectedIdx < p0.hand.length && p0.hand[G.selectedIdx] === G.goldTile;
+    document.getElementById('goldMoveControls').classList.toggle('hidden', !selectedIsGold);
+    const db = document.getElementById('btnDiscardSelected');
+    if (canDiscardNow && G.selectedIdx >= 0 && G.selectedIdx < p0.hand.length && !selectedIsGold) {
+      db.classList.remove('hidden');
+      db.textContent = `出【${tileName(p0.hand[G.selectedIdx])}】`;
+    } else {
+      db.classList.add('hidden');
+    }
+  }
+
+  function doHumanDiscard(idx, tileId) {
+    if (G.mode === 'online' && !G.isHost) {
+      NetworkAdapter.sendAction('discard', { tile: tileId, idx });
+      G.selectedIdx = -1;
+      renderHumanHand();
+    } else {
+      discardTile(G.mySeat, idx);
+    }
+  }
+
+  function renderActions(acts) {
+    const bar = document.getElementById('actionBar');
+    bar.innerHTML = '';
+    if (!acts || !acts.length) { bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    acts.forEach(a => {
+      const btn = document.createElement('button');
+      let cls = 'px-4 py-2 rounded-2xl font-black text-xs shadow-lg border-2 active:scale-95 ';
+      if (a.style === 'win') cls += 'bg-gradient-to-r from-rose-500 to-pink-500 text-white border-rose-200 animate-bounce';
+      else if (a.style === 'gang') cls += 'bg-amber-400 text-amber-950 border-amber-200';
+      else if (a.style === 'meld') cls += 'bg-teal-400 text-teal-950 border-teal-200';
+      else cls += 'bg-slate-200 text-slate-700 border-white';
+      btn.className = cls;
+      btn.textContent = a.label;
+      btn.addEventListener('click', a.onClick);
+      bar.appendChild(btn);
+    });
+  }
+
+  function clearActions() {
+    const bar = document.getElementById('actionBar');
+    bar.innerHTML = '';
+    bar.classList.add('hidden');
+  }
+
+  /* =========================================================================
+     7. PVP NETWORK ADAPTER
+     ========================================================================= */
+  const NetworkAdapter = {
+    ws: null, connected: false, roomId: null,
+    playerId: 'p_' + Math.random().toString(36).slice(2, 10),
+    roomPlayers: [], isReady: false, pingTimer: null,
+    connect(url) {
+      if (!url || !url.startsWith('wss://')) { showToast('请输入 wss:// 开头的联机地址'); return; }
+      this.disconnect(false);
+      this.setStatus('connecting', '连接中…');
+      try {
+        const ws = new WebSocket(url);
+        this.ws = ws;
+        ws.onopen = () => {
+          this.connected = true; G.mode = 'online';
+          this.setStatus('connected', '已连接服务器');
+          document.getElementById('modeBadge').textContent = '🌐 联机';
+          clearInterval(this.pingTimer);
+          this.pingTimer = setInterval(() => this.send({ type: 'ping' }), 20000);
+          showToast('联机服务器已连接！');
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === 'room_joined' || msg.type === 'room_update') {
+              this.roomId = msg.roomId; this.roomPlayers = msg.players || [];
+              if (typeof msg.seat === 'number') { G.mySeat = msg.seat; G.isHost = msg.seat === 0; }
+              document.getElementById('createdRoomBox').classList.remove('hidden');
+              document.getElementById('roomCodeDisplay').textContent = msg.roomId;
+              this.renderRoomSeats();
+            } else if (msg.type === 'game_start') {
+              document.getElementById('lobbyModal').classList.add('hidden');
+              if (G.isHost) startRound(true);
+            } else if (msg.type === 'state_sync' && msg.state && !G.isHost) {
+              Object.assign(G, {
+                round: msg.state.round, dealer: msg.state.dealer, dealerStreak: msg.state.dealerStreak,
+                goldTile: msg.state.goldTile, turn: msg.state.turn, phase: msg.state.phase,
+                discards: msg.state.discards || [], lastDiscard: msg.state.lastDiscard || null,
+                justDrew: msg.state.justDrew, wall: new Array(msg.state.wallRemain + G.deadWallMin).fill(0),
+                players: msg.state.players
+              });
+              renderAll();
+            } else if (msg.type === 'player_action' && G.isHost) {
+              const p = G.players[msg.seat];
+              if (msg.action === 'discard' && p) { const i = p.hand.indexOf(msg.tile); if (i !== -1) discardTile(msg.seat, i); }
+              else if (msg.action === 'peng' && G.lastDiscard) executePeng(msg.seat, G.lastDiscard.seat, G.lastDiscard.tile);
+              else if (msg.action === 'mgang' && G.lastDiscard) executeMingGang(msg.seat, G.lastDiscard.seat, G.lastDiscard.tile);
+            } else if (msg.type === 'quick_chat') {
+              showShout(msg.seat, msg.text); SpeechEngine.speak(msg.text);
+            } else if (msg.type === 'error') showToast(msg.message || '连接错误');
+          } catch (e) {}
+        };
+        ws.onerror = () => { this.connected = false; this.setStatus('error', '连接失败'); showToast('连接失败，已保持单机模式'); };
+        ws.onclose = () => { clearInterval(this.pingTimer); if (this.connected) { this.connected = false; this.setStatus('idle', '已断开'); } };
+      } catch (e) { this.setStatus('error', '无法连接'); }
+    },
+    syncStateToServer() {
+      this.send({
+        type: 'state_sync', roomId: this.roomId,
+        state: {
+          round: G.round, dealer: G.dealer, dealerStreak: G.dealerStreak, goldTile: G.goldTile,
+          turn: G.turn, phase: G.phase, discards: G.discards, lastDiscard: G.lastDiscard, justDrew: G.justDrew,
+          wallRemain: Math.max(0, G.wall.length - G.deadWallMin),
+          players: G.players.map(p => ({ ...p, handCount: p.hand.length }))
+        }
+      });
+    },
+    sendAction(action, extra = {}) { this.send({ type: 'action', roomId: this.roomId, action, ...extra }); },
+    sendQuickChat(text) {
+      showShout(G.mySeat, text); SpeechEngine.speak(text);
+      if (G.mode === 'online' && this.connected && this.roomId) this.send({ type: 'quick_chat', roomId: this.roomId, seat: G.mySeat, text });
+    },
+    renderRoomSeats() {
+      document.getElementById('pvpRoomPanel').classList.remove('hidden');
+      document.getElementById('pvpRoleTag').textContent = G.isHost ? '👑 房主' : `${WINDS[G.mySeat]}位`;
+      document.getElementById('btnPvpStart').classList.toggle('hidden', !G.isHost);
+      document.getElementById('pvpSeatsGrid').innerHTML = [0, 1, 2, 3].map(s => {
+        const rp = this.roomPlayers.find(x => x.seat === s);
+        return rp
+          ? `<div class="p-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-center"><strong>${WINDS[s]} · ${rp.nickname}</strong><div class="text-[10px] text-emerald-700">${rp.ready ? '已准备' : '未准备'}</div></div>`
+          : `<div class="p-1.5 rounded-xl bg-amber-50 border border-dashed border-amber-300 text-center text-amber-700/70">${WINDS[s]} · AI补位</div>`;
+      }).join('');
+    },
+    disconnect(reset = true) {
+      clearInterval(this.pingTimer);
+      if (this.ws) { try { this.ws.close(); } catch (e) {} this.ws = null; }
+      this.connected = false;
+      if (reset) {
+        this.roomId = null; this.roomPlayers = []; G.mode = 'ai'; G.mySeat = 0; G.isHost = true;
+        document.getElementById('modeBadge').textContent = '手机版';
+        document.getElementById('pvpRoomPanel').classList.add('hidden');
+        this.setStatus('idle', '当前：单机 AI 模式');
+      }
+    },
+    send(p) { if (this.ws && this.connected) this.ws.send(JSON.stringify(p)); },
+    setStatus(st, txt) {
+      document.getElementById('connStatusText').textContent = txt;
+      document.getElementById('connDot').className = 'w-2.5 h-2.5 rounded-full ' + (st === 'connected' ? 'bg-emerald-500' : st === 'connecting' ? 'bg-amber-400' : st === 'error' ? 'bg-rose-500' : 'bg-slate-400');
+    }
+  };
+
+  /* =========================================================================
+     8. BINDINGS & INIT
+     ========================================================================= */
+  function moveGold(delta) {
+    const p = G.players[G.mySeat];
+    if (!p || G.selectedIdx < 0 || p.hand[G.selectedIdx] !== G.goldTile) return;
+    const to = G.selectedIdx + delta;
+    if (to < 0 || to >= p.hand.length) return;
+    const [m] = p.hand.splice(G.selectedIdx, 1);
+    p.hand.splice(to, 0, m);
+    G.selectedIdx = to;
+    SoundEngine.click();
+    renderHumanHand();
+  }
+
+  function bindUI() {
+    document.getElementById('btnNewGame').addEventListener('click', () => { SoundEngine.click(); startRound(false); });
+    document.getElementById('btnNextRound').addEventListener('click', () => { SoundEngine.click(); startRound(false); });
+    document.getElementById('btnCloseResult').addEventListener('click', () => document.getElementById('resultModal').classList.add('hidden'));
+    document.getElementById('btnGoldLeft').addEventListener('click', () => moveGold(-1));
+    document.getElementById('btnGoldRight').addEventListener('click', () => moveGold(1));
+    document.getElementById('btnDiscardSelected').addEventListener('click', () => {
+      const p = G.players[G.mySeat];
+      if (p && G.selectedIdx >= 0) doHumanDiscard(G.selectedIdx, p.hand[G.selectedIdx]);
+    });
+    document.getElementById('btnVoice').addEventListener('click', (e) => {
+      SpeechEngine.enabled = !SpeechEngine.enabled;
+      e.currentTarget.textContent = SpeechEngine.enabled ? '🗣️' : '🔇';
+      showToast(SpeechEngine.enabled ? '语音播报已开启' : '语音播报已关闭', 1400);
+    });
+    document.getElementById('btnSound').addEventListener('click', (e) => {
+      SoundEngine.enabled = !SoundEngine.enabled;
+      e.currentTarget.textContent = SoundEngine.enabled ? '🔊' : '🔇';
+    });
+    document.getElementById('btnSettings').addEventListener('click', () => {
+      document.getElementById('optPeng').checked = G.rules.allowPeng;
+      document.getElementById('optDianPao').checked = G.rules.allowDianPao;
+      document.getElementById('optSpecialGold').checked = G.rules.allowSpecialGold;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    });
+    document.getElementById('btnSaveSettings').addEventListener('click', () => {
+      G.rules.allowPeng = document.getElementById('optPeng').checked;
+      G.rules.allowDianPao = document.getElementById('optDianPao').checked;
+      G.rules.allowSpecialGold = document.getElementById('optSpecialGold').checked;
+      document.getElementById('settingsModal').classList.add('hidden');
+      showToast('设置已保存');
+    });
+    document.getElementById('btnLobby').addEventListener('click', () => document.getElementById('lobbyModal').classList.remove('hidden'));
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => document.getElementById(b.getAttribute('data-close')).classList.add('hidden')));
+
+    document.getElementById('btnQuickChat').addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('quickChatMenu').classList.toggle('hidden'); });
+    document.querySelectorAll('#quickChatMenu [data-chat]').forEach(b => b.addEventListener('click', () => {
+      document.getElementById('quickChatMenu').classList.add('hidden');
+      NetworkAdapter.sendQuickChat(b.getAttribute('data-chat'));
+    }));
+    document.addEventListener('click', () => document.getElementById('quickChatMenu').classList.add('hidden'));
+
+    document.getElementById('btnConnectWs').addEventListener('click', () => NetworkAdapter.connect(document.getElementById('inpServerUrl').value.trim()));
+    document.getElementById('btnCreateRoom').addEventListener('click', () => {
+      const nick = document.getElementById('inpNickname').value.trim() || '三花喵';
+      if (NetworkAdapter.connected) NetworkAdapter.send({ type: 'create_room', playerId: NetworkAdapter.playerId, nickname: nick, rules: G.rules });
+      else {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        NetworkAdapter.roomId = code; NetworkAdapter.roomPlayers = [{ seat: 0, nickname: nick, ready: true }];
+        G.mySeat = 0; G.isHost = true;
+        document.getElementById('createdRoomBox').classList.remove('hidden');
+        document.getElementById('roomCodeDisplay').textContent = code;
+        NetworkAdapter.renderRoomSeats();
+        showToast(`演示房号 ${code}（连接 wss:// 即可真机联机）`);
+      }
+    });
+    document.getElementById('btnCopyRoom').addEventListener('click', () => {
+      const code = document.getElementById('roomCodeDisplay').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => showToast('房号已复制')).catch(() => {});
+    });
+    document.getElementById('btnJoinRoom').addEventListener('click', () => {
+      const code = document.getElementById('inpRoomCode').value.trim();
+      const nick = document.getElementById('inpNickname').value.trim() || '三花喵';
+      if (NetworkAdapter.connected) NetworkAdapter.send({ type: 'join_room', roomId: code, playerId: NetworkAdapter.playerId, nickname: nick });
+      else showToast('请先输入并连接 wss:// 联机服务器');
+    });
+    document.getElementById('btnPvpReady').addEventListener('click', (e) => {
+      NetworkAdapter.isReady = !NetworkAdapter.isReady;
+      e.currentTarget.textContent = NetworkAdapter.isReady ? '✅ 已准备' : '✅ 准备';
+      if (NetworkAdapter.connected) NetworkAdapter.send({ type: 'toggle_ready', roomId: NetworkAdapter.roomId, ready: NetworkAdapter.isReady });
+    });
+    document.getElementById('btnPvpStart').addEventListener('click', () => {
+      if (NetworkAdapter.connected) NetworkAdapter.send({ type: 'start_game', roomId: NetworkAdapter.roomId });
+      else { document.getElementById('lobbyModal').classList.add('hidden'); startRound(true); }
+    });
+    document.getElementById('btnSwitchAI').addEventListener('click', () => { NetworkAdapter.disconnect(true); document.getElementById('lobbyModal').classList.add('hidden'); });
+  }
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+  }
+  window.addEventListener('load', () => { bindUI(); startRound(true); });
+})();
+</script>
+</body>
+</html>
